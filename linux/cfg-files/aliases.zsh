@@ -1,6 +1,11 @@
 # Python
 alias py='python3'
 
+# AI command helper
+if [[ -n "${MYCFG_FOLDER:-}" && -r "$MYCFG_FOLDER/askcmd.sh" ]]; then
+  source "$MYCFG_FOLDER/askcmd.sh"
+fi
+
 # Stage the worktree and commit with the supplied message. Quote multiline messages.
 gac() {
   if (( $# == 0 )); then
