@@ -27,16 +27,23 @@ esac
 save_state() {
     saved_sha=$1
     [ "$now" -gt 0 ] || return 0
-    { printf '%s\n' "$saved_sha" "$now"; } > "$state_file.tmp" &&
-        mv "$state_file.tmp" "$state_file"
+    write_state "$saved_sha" "$now"
+}
+
+write_state() {
+    state_tmp_file="$state_file.tmp.$$"
+    if printf '%s\n' "$@" > "$state_tmp_file" &&
+       mv "$state_tmp_file" "$state_file"; then
+        return 0
+    fi
+    rm -f "$state_tmp_file"
+    return 1
 }
 
 defer_update() {
     [ "$now" -gt 0 ] || return 0
     deferred_until=$((now + snooze_interval))
-    {
-        printf '%s\n' "$local_sha" "$now" "$remote_sha" "$deferred_until"
-    } > "$state_file.tmp" && mv "$state_file.tmp" "$state_file"
+    write_state "$local_sha" "$now" "$remote_sha" "$deferred_until"
 }
 
 fail_update() {
@@ -173,8 +180,7 @@ done
 if [ "$now" -gt 0 ]; then
     save_state "$remote_sha"
 else
-    printf '%s\n' "$remote_sha" > "$state_file.tmp" &&
-        mv "$state_file.tmp" "$state_file"
+    write_state "$remote_sha"
 fi
 
 printf 'Configuration updated to %s. Open a new terminal to load it.\n' "$remote_sha"
