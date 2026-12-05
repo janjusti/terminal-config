@@ -2,7 +2,7 @@
 askcmd() {
   local model='gpt-6-luna'
   local effort='low'
-  local answer prompt status
+  local answer prompt codex_status
   local -a codex_args
 
   while (( $# )); do
@@ -78,17 +78,29 @@ askcmd() {
     -c "model_reasoning_effort=\"$effort\""
   )
 
-  if [[ "${ASKCMD_VERBOSE:-0}" == '1' ]]; then
-    answer=$(command codex "${codex_args[@]}" "$prompt")
-    status=$?
-  else
-    answer=$(command codex "${codex_args[@]}" "$prompt" 2>/dev/null)
-    status=$?
+  if [[ -t 2 ]]; then
+    if [[ "${ASKCMD_VERBOSE:-0}" == '1' ]]; then
+      print -u2 -- 'askcmd: consultando o Codex...'
+    else
+      printf '\r\033[2Kaskcmd: consultando o Codex...' >&2
+    fi
   fi
 
-  if (( status != 0 )); then
-    print -u2 -- "askcmd: codex exec failed with status $status. Set ASKCMD_VERBOSE=1 to see details."
-    return "$status"
+  if [[ "${ASKCMD_VERBOSE:-0}" == '1' ]]; then
+    answer=$(command codex "${codex_args[@]}" "$prompt")
+    codex_status=$?
+  else
+    answer=$(command codex "${codex_args[@]}" "$prompt" 2>/dev/null)
+    codex_status=$?
+  fi
+
+  if [[ -t 2 && "${ASKCMD_VERBOSE:-0}" != '1' ]]; then
+    printf '\r\033[2K' >&2
+  fi
+
+  if (( codex_status != 0 )); then
+    print -u2 -- "askcmd: codex exec failed with status $codex_status. Set ASKCMD_VERBOSE=1 to see details."
+    return "$codex_status"
   fi
 
   [[ -n "$answer" ]] || return 0
